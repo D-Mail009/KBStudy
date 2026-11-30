@@ -27,8 +27,8 @@ class KBImportWorkflow:
         graph_build.add_node("f", NodeBGEEmbedding())
         graph_build.add_node("g", NodeImportMilvus())
 
-        graph_build.set_enter_point('a')
-        graph_build.add_conditional_edge('a',self.router_after_entry)
+        graph_build.set_entry_point('a')
+        graph_build.add_conditional_edges('a',self.router_after_entry)
         graph_build.add_edge('b','c')
         graph_build.add_edge('c','d')
         graph_build.add_edge('d','e')
@@ -41,7 +41,7 @@ class KBImportWorkflow:
         return graph
 
     #路由判断
-    @staticmathod
+    @staticmethod
     def router_after_entry(state:ImportGraphState):
         print('route_after_entry is running,判断式pdf还是md的路由...')
         if state.get('is_md_read_enabled'):
@@ -66,3 +66,10 @@ class KBImportWorkflow:
             return self.graph.stream(state,stream_mode='values')
         else:
             return self.graph.invoke(state)
+
+if __name__ == "__main__":
+    workflow = KBImportWorkflow()
+    init_state={'import_file_path':'E:/AI1015/掌柜智库课件1015/doc'}
+    fianl_state = workflow.run(init_state,stream=True)
+    for chunk in fianl_state:
+        print(chunk)
