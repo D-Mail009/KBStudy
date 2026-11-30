@@ -69,7 +69,7 @@ class KBImportWorkflow:
 
 if __name__ == "__main__":
     workflow = KBImportWorkflow()
-    init_state={'import_file_path':'E:/AI1015/掌柜智库课件1015/doc'}
+    init_state={'import_file_path':'E:/AI1015/掌柜智库课件1015/Student/doc'}
     fianl_state = workflow.run(init_state,stream=True)
     for chunk in fianl_state:
         print(chunk)
