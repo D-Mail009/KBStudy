@@ -11,21 +11,48 @@ from processor.import_processor.nodes.g_node_import_milvus import NodeImportMilv
 from processor.import_processor.state import ImportGraphState
 
 
-# wf = KBImportWorkflow()
-# wf.run()
 class KBImportWorkflow:
-    def __init__(self, config=None):
+    def __init__(self,config=None):
         self._compiled_graph = None
 
-    # 运行图
-    def run(self, state: ImportGraphState, stream: bool = False):
-        print("KBImportWorkflow is running...")
-        if stream:
-            return self.graph.stream(state, stream_mode="values")
-        else:
-            return self.graph.invoke(state)
+#创建图
+    def build_graph(self):
+        graph_build = StateGraph(ImportGraphState)
 
-    # 组装graph
+        graph_build.add_node('a',NodeEntry())
+        graph_build.add_node("b", NodePDFToMD())
+        graph_build.add_node("c", NodeMDImg())
+        graph_build.add_node("d", NodeDocumentSplit())
+        graph_build.add_node("e", NodeItemNameRecognition())
+        graph_build.add_node("f", NodeBGEEmbedding())
+        graph_build.add_node("g", NodeImportMilvus())
+
+        graph_build.set_enter_point('a')
+        graph_build.add_conditional_edge('a',self.router_after_entry)
+        graph_build.add_edge('b','c')
+        graph_build.add_edge('c','d')
+        graph_build.add_edge('d','e')
+        graph_build.add_edge('e','f')
+        graph_build.add_edge('f','g')
+        graph_build.add_edge('g',END)
+        #编译
+        graph = graph_build.compile()
+
+        return graph
+
+    #路由判断
+    @staticmathod
+    def router_after_entry(state:ImportGraphState):
+        print('route_after_entry is running,判断式pdf还是md的路由...')
+        if state.get('is_md_read_enabled'):
+            return 'c'
+        elif state.get('is_pdf_read_enabled'):
+            return 'b'
+        else:
+            print("路由判断用户上传的文档既不是pdf又不是md，直接结束工作流...")
+            return END
+
+    #判断图是否创建，否则创建图
     @property
     def graph(self):
         print("graph is creating...")
@@ -33,59 +60,9 @@ class KBImportWorkflow:
             self._compiled_graph = self.build_graph()
         return self._compiled_graph
 
-    def build_graph(self):
-        # 创建图
-        graph_builder = StateGraph(ImportGraphState)
-
-        # 设置图
-        graph_builder.add_node("a_node_entry", NodeEntry())
-        graph_builder.add_node("b_node_pdf_to_md", NodePDFToMD())
-        graph_builder.add_node("c_node_md_img", NodeMDImg())
-        graph_builder.add_node("d_node_document_split", NodeDocumentSplit())
-        graph_builder.add_node("e_node_item_name_recognition", NodeItemNameRecognition())
-        graph_builder.add_node("f_node_bge_embedding", NodeBGEEmbedding())
-        graph_builder.add_node("g_node_import_milvus", NodeImportMilvus())
-
-        # 设置边
-        graph_builder.set_entry_point("a_node_entry")
-        graph_builder.add_conditional_edges("a_node_entry",
-                                            self.route_after_entry,
-                                            {
-                                                "b_node_pdf_to_md": "b_node_pdf_to_md",
-                                                "c_node_md_img": "c_node_md_img",
-                                                END: END
-                                            })
-
-        graph_builder.add_edge("b_node_pdf_to_md", "c_node_md_img")
-        graph_builder.add_edge("c_node_md_img", "d_node_document_split")
-        graph_builder.add_edge("d_node_document_split", "e_node_item_name_recognition")
-        graph_builder.add_edge("e_node_item_name_recognition", "f_node_bge_embedding")
-        graph_builder.add_edge("f_node_bge_embedding", "g_node_import_milvus")
-
-        # 编译图
-        graph = graph_builder.compile()
-
-        return graph
-
-    @staticmethod
-    def route_after_entry(state: ImportGraphState):
-        print("route_after_entry is running,判断式pdf还是md的路由...")
-        if state.get("is_pdf_read_enabled"):
-            return "b_node_pdf_to_md"
-        elif state.get("is_md_read_enabled"):
-            return "c_node_md_img"
+    def run(self,state:ImportGraphState,stream:bool=False):
+        print("KBImportWorkflow is running...")
+        if stream:
+            return self.graph.stream(state,stream_mode='values')
         else:
-            print("路由判断用户上传的文档既不是pdf又不是md，直接结束工作流...")
-            return END
-
-
-if __name__ == "__main__":
-    # 工作流
-    workflow = KBImportWorkflow()
-
-    # 初始化参数
-    init_state = {"import_file_path": "F:\\doc\\hak180使用说明书.pdf"}
-
-    # 执行工作流
-    final_state = workflow.run(init_state, stream=False)
-    print(final_state)
+            return self.graph.invoke(state)
