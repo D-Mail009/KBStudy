@@ -5,11 +5,15 @@ from collections import deque
 import time
 from pathlib import Path
 
+from minio.deleteobjects import DeleteObject
+
+from config.minio_config import minio_config
 from config.lm_config import lm_config
 from processor.import_processor.base import BaseNode
 from processor.import_processor.exceptions import StateFieldError
 from processor.import_processor.state import ImportGraphState
 from utils.llm_utils import get_llm_client
+from utils.minio_utils import get_minio_client
 
 
 class NodeMDImg(BaseNode):
@@ -26,7 +30,13 @@ class NodeMDImg(BaseNode):
         traget_images = self._step_2_scan_images(md_content,images_dir)
 
         summaries = self._step_3_generate_summarise(md_path_obj.stem,traget_images)
-        print(summaries)
+
+        new_md_content = self._step_4_upload_and_replace(md_path_obj.stem,traget_images,summaries,md_content)
+
+        new_md_file_path = self._step_5_backup_new_md_file(state['md_path'],new_md_content)
+
+        state["md_path"] = new_md_file_path
+        state["md_content"] = new_md_content
         return state
      #参数校验
     def _step_1_get_content(self, state: ImportGraphState):
@@ -78,6 +88,21 @@ class NodeMDImg(BaseNode):
 
     def _step_4_upload_and_replace(self,title,target_images,summaries,md_content):
         print('图片理解节点-上传和替换')
+        minio_client  = get_minio_client()
+        minio_img_dir = minio_config.img_dir
+        upload_dir = fr'{minio_img_dir}/{title}'# 这里title等于md_path_obj.stem
+
+        #清理同名文件和目录的信息
+        self.clean_minio_directory(minio_client,upload_dir)
+        #批量上传图片，拼接urls
+        urls = self.upload_images_batch(minio_client,upload_dir,target_images)
+        print(urls)
+        #合并图片信息和摘要
+        image_info = self.merge_summary_and_url(summaries,urls)
+
+        #替换md文件中图片信息
+        md_content = self._process_md_file(md_content,image_info)
+        return md_content
 
     def _find_image_in_md(self,image_file, md_content):
         partern = re.compile(r"!\[.*?\]\(.*?" + re.escape(image_file) + r".*?\)")
@@ -134,6 +159,54 @@ class NodeMDImg(BaseNode):
 
         return response.content.strip().replace("\n", "")
 
+    def clean_minio_directory(self, minio_client, upload_dir):
+        print("clean_minio_directory，清理上传文件目录...")
+        object_to_delete = minio_client.list_objects(minio_config.bucket_name,prefix=upload_dir,recursive=True)
+        delect_list = [DeleteObject(obj.object_name) for obj in object_to_delete]
+        if delect_list:
+            generator = minio_client.remove_objects(minio_config.bucket_name,delect_list)
+            for error in generator:
+                print(f"删除目标失败，失败原因：{error}")
+
+    def upload_images_batch(self, minio_client, upload_dir, target_images):
+        urls = {}
+        for img_file , img_path,_ in target_images:
+            object_name = f'{upload_dir}/{img_file}'
+            urls[img_file]  = self.upload_to_minio(minio_client,img_path,object_name)
+
+        return urls
+
+    def upload_to_minio(self, minio_client, img_path, object_name):
+        minio_client.fput_object(
+            bucket_name = minio_config.bucket_name,
+            file_path = img_path,
+            object_name = object_name,
+            content_type=f'image/{os.path.splitext(img_path)[1][1:]}'
+        )
+        url = f"http://{minio_config.endpoint}/{minio_config.bucket_name}/{object_name}"
+        return url
+
+    def merge_summary_and_url(self, summaries, urls):
+        image_info = {}
+        for image_file,summary in summaries.items():
+            if url := urls.get(image_file):
+                image_info[image_file] = (summary,url)
+
+        return image_info
+
+    def _process_md_file(self, md_content, image_info):
+        for image_file,(summary,url) in image_info.items():
+            pattern = re.compile(r"!\[.*?\]\(.*?" + re.escape(image_file) + ".*?\)")
+            md_content = pattern.sub(lambda m: f'![{summary}]({url})',md_content)
+        return md_content
+
+    def _step_5_backup_new_md_file(self, md_path, new_md_content):
+        print('图片理解节点-备份')
+        new_md_path = f'{os.path.splitext(md_path)[0]}_new.md'
+        with open(new_md_path,'w',encoding='utf-8') as f:
+            f.write(new_md_content)
+        return new_md_path
+
 
 if __name__ == "__main__":
     md_path = "E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册.md"
@@ -146,4 +219,4 @@ if __name__ == "__main__":
 
     node = NodeMDImg()
     response = node(init_state)
-    print(response)
+    #print(response)
