@@ -22,10 +22,10 @@ class NodeEntry(BaseNode):
 
         if path_obj.suffix == ".pdf":
             state['is_pdf_read_enabled'] = True
-            state['import_file_path'] = import_file_path
+            state['pdf_path'] = import_file_path
         if path_obj.suffix == ".md":
             state['is_md_read_enabled'] = True
-            state['import_file_path'] = import_file_path
+            state['md_path'] = import_file_path
 
         state['file_title'] = path_obj.stem
         state['file_dir'] = r'E:\AI1015\掌柜智库课件1015\Student\output'
