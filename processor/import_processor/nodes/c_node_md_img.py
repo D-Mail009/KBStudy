@@ -61,14 +61,14 @@ class NodeMDImg(BaseNode):
         for image_file in os.listdir(images_dir):
             file_ext = os.path.splitext(image_file)[1]
             if file_ext not in self.config.image_extensions:
-                print('图片格式不规范')
+                self.logger.warning(f'图片格式不规范: {image_file}')
                 continue
 
             image_path = images_dir / image_file
             #上下文获取
             context = self._find_image_in_md(image_file,md_content)
             if not context:
-                print(f'{image_file}没有上下文')
+                self.logger.warning(f'{image_file} 没有上下文')
                 continue
 
             target_images.append((image_file,image_path,context))
@@ -96,7 +96,7 @@ class NodeMDImg(BaseNode):
         self.clean_minio_directory(minio_client,upload_dir)
         #批量上传图片，拼接urls
         urls = self.upload_images_batch(minio_client,upload_dir,target_images)
-        print(urls)
+        # print(urls)
         #合并图片信息和摘要
         image_info = self.merge_summary_and_url(summaries,urls)
 
@@ -166,7 +166,7 @@ class NodeMDImg(BaseNode):
         if delect_list:
             generator = minio_client.remove_objects(minio_config.bucket_name,delect_list)
             for error in generator:
-                print(f"删除目标失败，失败原因：{error}")
+                pass  # print(f"删除目标失败，失败原因：{error}")
 
     def upload_images_batch(self, minio_client, upload_dir, target_images):
         urls = {}
@@ -196,7 +196,7 @@ class NodeMDImg(BaseNode):
 
     def _process_md_file(self, md_content, image_info):
         for image_file,(summary,url) in image_info.items():
-            pattern = re.compile(r"!\[.*?\]\(.*?" + re.escape(image_file) + ".*?\)")
+            pattern = re.compile(r"!\[.*?\]\(.*?" + re.escape(image_file) + r".*?\)")
             md_content = pattern.sub(lambda m: f'![{summary}]({url})',md_content)
         return md_content
 
@@ -209,12 +209,12 @@ class NodeMDImg(BaseNode):
 
 
 if __name__ == "__main__":
-    md_path = "E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册.md"
+    md_path = r"E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册.md"
     with open(md_path, "r", encoding="utf-8") as f:
         md_content = f.read()
     init_state = {
         "md_content": md_content,
-        "md_path": "E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册.md",
+        "md_path": r"E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册.md",
     }
 
     node = NodeMDImg()

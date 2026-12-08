@@ -138,4 +138,4 @@ if __name__ == "__main__":
 
     node = NodePDFToMD()
     response = node.process(init_state)
-    print(response)
+    # print(response)

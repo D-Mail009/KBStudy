@@ -184,4 +184,4 @@ if __name__ == "__main__":
     }
     node = NodeItemNameRecognition()
     response = node(init_state)
-    print(response)
+    # print(response)

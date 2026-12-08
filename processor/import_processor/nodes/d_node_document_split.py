@@ -159,7 +159,7 @@ class NodeDocumentSplit(BaseNode):
             sub_sections.append({
                 'title': f'{title}-{index}'if title else f'chunk-{index}',
                 'content': full_text,
-                'parent_title': 'title',
+                'parent_title': title,
                 'file_title':section['file_title'],
                 'part': index
             })
@@ -205,13 +205,13 @@ class NodeDocumentSplit(BaseNode):
                       )
 if __name__ =='__main__':
     node = NodeDocumentSplit()
-    md_path = "E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册_new.md"
+    md_path = r"E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册_new.md"
     with open(md_path, "r", encoding="utf-8") as f:
         md_content = f.read()
     init_state = {
         "md_content": md_content,
         "file_title": "hak180产品安全手册",
-        "md_path": "E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册_new.md"
+        "md_path": r"E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册_new.md"
     }
     response = node(init_state)
-    print(response)
+    # print(response)

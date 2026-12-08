@@ -34,4 +34,4 @@ if __name__ == '__main__':
     init_state = {'import_file_path':'E:/AI1015/掌柜智库课件1015/Student/doc'}
     node_entry = NodeEntry()
     response = node_entry(init_state)
-    print(response)
+    # print(response)
