@@ -160,18 +160,18 @@ class NodeItemNameRecognition(BaseNode):
         if not milvue_client.has_collection(collection_name):
             milvue_client.create_collection(collection_name=collection_name,schema=schema,index_params=index)
 
-            #幂等性处理
-            safe_item_name = escape_milvus_string(item_name)
-            filter_expr = f'item_name == "{safe_item_name}"'
-            milvue_client.delete(collection_name=collection_name,filter = filter_expr)
-            #插入数据
-            print('插入数据...')
-            data = {'item_name': item_name,'file_title' : file_title,'dense_vector' : dense_vector,'sparse_vector' : sparse_vector}
-            milvue_client.insert(collection_name=collection_name,data=[data])
-            milvue_client.load_collection(collection_name=collection_name)
+        #幂等性处理
+        safe_item_name = escape_milvus_string(item_name)
+        filter_expr = f'item_name == "{safe_item_name}"'
+        milvue_client.delete(collection_name=collection_name,filter = filter_expr)
+        #插入数据
+        print('插入数据...')
+        data = {'item_name': item_name,'file_title' : file_title,'dense_vector' : dense_vector,'sparse_vector' : sparse_vector}
+        milvue_client.insert(collection_name=collection_name,data=[data])
+        milvue_client.load_collection(collection_name=collection_name)
 
-            state['item_name'] = item_name
-            return state
+        state['item_name'] = item_name
+        return state
 if __name__ == "__main__":
     path = Path(
         r"E:\AI1015\掌柜智库课件1015\Student\output\hak180产品安全手册\hak180产品安全手册_new_chunks.json")
