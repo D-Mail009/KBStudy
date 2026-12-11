@@ -39,7 +39,7 @@ class NodeSearchEmbedding(NodeBase):
         )
 
 
-        return {"embedding_chunks": [response[0] if response else []]}
+        return {"embedding_chunks": response[0] if response else []}
 
 if __name__ == "__main__":
     init_state = {

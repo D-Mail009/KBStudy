@@ -29,7 +29,7 @@ class NodeSearchEmbeddingHyde(NodeBase):
             item_names=item_names,
         )
         # return state
-        return {"hyde_embedding_chunks": [response[0] if response else []],'hyde_doc':hyde_doc}
+        return {"hyde_embedding_chunks": response[0] if response else [],'hyde_doc':hyde_doc}
 
     def _step_1_create_embedding_hyde_doc(self, query):
         print("假设性文档节点,_step_1_create_embedding_hyde_doc...")
@@ -58,7 +58,6 @@ class NodeSearchEmbeddingHyde(NodeBase):
             client=milvus_client,
             collection_name=collection_name,
             reqs=reqs,
-            ranker_weights=(0.8,0.2),
             output_fields=['chunk_id','content','item_name']
         )
         return response
