@@ -88,7 +88,7 @@ if __name__ == "__main__":
     workflow = KBQueryWorkflow()
     init_state = {
         "session_id":123,
-        "original_query":"老铁，那啥，华为MateBookB5这个东东，咋鼓捣上啊？"
+        "original_query":"老铁，那啥，HAK180烫金机这个东东，咋鼓捣上啊？"
     }
     response = workflow.run(init_state,stream=True)
     for res in response:

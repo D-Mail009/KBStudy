@@ -43,6 +43,7 @@ class NodeItemNameConfirm(NodeBase):
         extract_res = self._step_4_extract_info(original_query,history)
         item_names = extract_res["item_names"]
         rewritten_query = extract_res["rewritten_query"] # ai提取商品名的同时生成重写问题
+        state["rewritten_query"] = rewritten_query
         align_result = {}
         if len(item_names)>0:
             # 5 item_name向量化查询，返回的结果每个意图对应的names名称

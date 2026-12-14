@@ -16,6 +16,7 @@ class NodeRerank(NodeBase):
         merged_multi_docs = self._step_1_merge_multi_source_docs(state)
         reranked_docs = self._step_2_rerank_merged_docs(state,merged_multi_docs)
         cutoff_docs = self._step_3_cliff_cutoff(reranked_docs)
+        state["reranked_docs"] = cutoff_docs
         return state
 
     def _step_1_merge_multi_source_docs(self, state):
